@@ -64,10 +64,14 @@
 "use strict";
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const W = 960, H = 540, FLOOR = 470;
-const HOOP = {x: 830, y: 230, r: 32};
+const HOOP = {x: 830, y: 180, r: 32};
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 cv.width = W * DPR; cv.height = H * DPR;
 const ROUND_SEC = 60;
+const PS = .78;   // 168 크기 (확실히 작게)
+const KS = 1.2;   // 야차 중2 크기 (182cm)
+const KS1 = 1.25; // 고1 형 크기 (185cm)
+const REACH = 200 * KS; // 중2 팔 뻗은 높이
 const FONT = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
 const MOBILE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || location.hash === '#mobile';
 document.body.classList.toggle('mobile', MOBILE);
@@ -158,7 +162,7 @@ function newState(mode){
     timeLeft: ROUND_SEC, rimShake: 0, net: 0, flash: 0, resultT: 0, endQuote: '', hype: 0,
     flats: [], drops: [], hoopOff: 0, hoopTarget: 0, wind: null, pigeon: null, poop: false, kid: null, nextEvent: 420, banner: null,
     heck: {}, junk: [], peels: [], slips: 0, ufo: null, abducted: false, insole: 0, deliv: null, kiss: 0, sign: 0,
-    yacha: null, yachaDone: false, yachaLost: false, yachaScore: '', yachaAt: 840 + Math.random() * 480,
+    yacha: null, yachaDone: false, yachaLost: false, yachaScore: '', yachaAt: 540 + Math.random() * 300,
   };
 }
 S = newState('title');
@@ -199,7 +203,7 @@ function throwJunk(h){
   heckle(h.id, {banana:'바나나나 먹어라!', cup:'음료 서비스다!', slipper:'에잇 이놈아!'}[type]);
   const sx = h.x, sy = 168, gr = .35;
   let tx, ty, T = 52;
-  if(type === 'slipper'){ tx = p.x; ty = p.y - 175; T = 56; }
+  if(type === 'slipper'){ tx = p.x; ty = p.y - 145; T = 56; }
   else { tx = clamp(p.x + (Math.random() * 260 - 130) * (Math.random() < .5 ? 1 : .4), 70, HOOP.x - 70); ty = FLOOR - 4; }
   S.junk.push({type, x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - .5 * gr * T * T) / T, gr, t: 0, T, rot: 0});
   sfx.throwit();
@@ -317,7 +321,7 @@ function swagger(){
   S.swag += gain; S.combo = Math.min(S.combo + 1, 10); S.ego = Math.min(100, S.ego + 8);
   say(pick(SWAG_LINES), 'swag');
   floatText(`+${gain}`, p.x + 48 * p.face, p.y - 150, '#ffd43b');
-  burst(p.x, p.y - 160, ['#ffd43b','#fff3bf'], 10, 3);
+  burst(p.x, p.y - 130, ['#ffd43b','#fff3bf'], 10, 3);
   sfx.swag();
   if(Math.random() < .5){ crowdSay(); if(Math.random() < .5) sfx.boo(); }
   if(S.holding && yachaNear(95) && Math.random() < .5) later(14, () => kidSteal('꺼드럭대다 털림'));
@@ -347,7 +351,7 @@ function shoot(){
   const p = S.p, pw = S.charge;
   S.holding = false; S.shots++; S.combo = 0;
   p.pose = S.ego > 75 ? 'fadeaway' : 'shoot'; p.poseT = 40;
-  const sx = p.x + p.face * 10, sy = p.y - 160;
+  const sx = p.x + p.face * 10, sy = p.y - 130;
 
   // 운명 결정: 자존감이 높을수록 진짜 넣을 확률은 0에 수렴
   const realChance = Math.max(0, .03 - S.ego * .0003);
@@ -355,7 +359,7 @@ function shoot(){
   if(pw > .96) fate = 'crowd';                       // 풀파워 = 관중석 홈런
   else if(pw < .25) fate = 'airball';                // 힘 부족 = 에어볼
   else if(Math.random() < realChance) fate = 'made';
-  else if(yachaNear(115) && Math.random() < .6) fate = 'block';
+  else if(yachaNear(120) && Math.random() < .72) fate = 'block';
   else if(S.pigeon && S.pigeon.state === 'sit' && Math.random() < .5) fate = 'pigeon';
   else if(S.ego > 80 && Math.random() < .3) fate = 'hair';   // 자존감 과열 = 머리 뾰족함 MAX
   else fate = pick(['airball','rim','rim_out','rim_out','backboard','head','crowd','under','pole','hair','dodge','dodge']);
@@ -366,14 +370,14 @@ function shoot(){
     case 'rim':     tx = HOOP.x - HOOP.r; ty = HOOP.y - 2; break;
     case 'rim_out': tx = HOOP.x - HOOP.r + 6; ty = HOOP.y - 12; break;
     case 'backboard': tx = HOOP.x + 24; ty = HOOP.y - 65; break;
-    case 'head':    tx = sx; ty = p.y - 182; T = 75; break;
+    case 'head':    tx = sx; ty = p.y - 150; T = 75; break;
     case 'crowd':   tx = HOOP.x + 90; ty = 135; T = 58; break;
     case 'under':   tx = HOOP.x + 8; ty = FLOOR - 60; break;
     case 'pole':    tx = HOOP.x + 62; ty = HOOP.y + 110; break;
-    case 'hair':    tx = sx; ty = p.y - 206; T = 75; break;
+    case 'hair':    tx = sx; ty = p.y - 172; T = 75; break;
     case 'dodge':   tx = HOOP.x; ty = HOOP.y; break;
     case 'pigeon':  tx = S.pigeon.x; ty = S.pigeon.y; T = 48; break;
-    case 'block':   tx = S.yacha.x - 4; ty = p.y - 222; T = 15; S.yacha.vy = -10; break;
+    case 'block':   tx = S.yacha.x - 4; ty = FLOOR - 335; T = 15; S.yacha.vy = -10; break;
   }
   const b = makeBall(sx, sy);
   b.fate = fate; b.T = T;
@@ -447,7 +451,7 @@ function resolve(fate){
   if(fate === 'block') yTalk(pick(["형 그거 슛이에요?","어딜 감히 ㅋ","NO NO NO","키 똑같은데 왜 막혀요?"]));
   if(fate === 'head' || fate === 'backboard') S.shake = Math.max(S.shake, 14);
   S.ego = Math.max(0, S.ego - 5);
-  if(fate === 'head'){ p.pose = 'dizzy'; p.poseT = 85; S.charging = false; burst(p.x, p.y - 170, ['#fff','#ffe066'], 12, 3); }
+  if(fate === 'head'){ p.pose = 'dizzy'; p.poseT = 85; S.charging = false; burst(p.x, p.y - 140, ['#fff','#ffe066'], 12, 3); }
   later(35, () => { say(SPECIAL[fate] || pick(MISS_LINES), 'miss'); S.excuses++; });
   crowdSay();
   if(Math.random() < .5) later(18, () => crowdSay());
@@ -467,6 +471,7 @@ function floatText(text, x, y, color){ floats.push({text, x, y, color, life:50})
 
 function endRound(){
   S.mode = 'result'; S.resultT = 0; S.charging = false;
+  if(S.yacha && S.yacha.state === 'play'){ const y = S.yacha; S.yachaDone = true; S.yachaLost = y.s168 <= y.sk; S.yachaScore = `${y.s168} : ${y.sk}`; }
   S.endQuote = pick(END_LINES);
   if(S.swag > best){ best = S.swag; S.newBest = true; try{ localStorage.setItem('kkeodeuk_best', best); }catch(e){} }
   sfx.buzzer();
@@ -554,7 +559,7 @@ function kidSteal(sub){
   const y = S.yacha, p = S.p;
   if(!S.holding || !y || y.state !== 'play' || y.attack) return;
   S.holding = false; S.charging = false; if(p.pose === 'trick') { p.pose = 'idle'; p.poseT = 0; }
-  y.hasBall = true; y.attack = 'drive';
+  y.hasBall = true; kidAttack();
   S.msg = {text: '스틸!', sub, life: 80, max: 80, color: '#74c0fc'};
   sfx.pass(); S.shake = 6;
   yTalk(pick(KID_STEAL));
@@ -578,69 +583,185 @@ function endYacha(){
     sfx.cheer(); yTalk("형... 오늘은 인정함", 140);
   }
 }
+const MOVES = {
+  cross:    {name:'크로스오버',         dur:32},
+  behind:   {name:'비하인드 백',        dur:30},
+  legs:     {name:'레그스루 더블',      dur:38},
+  spin:     {name:'스핀 무브',          dur:30},
+  euro:     {name:'유로 스텝',          dur:30},
+  hesi:     {name:'헤지테이션',         dur:36},
+  ankle:    {name:'앵클 브레이커!!',    dur:48},
+  keepaway: {name:'키빨 공 높이 들기',  dur:60},
+  stepback: {name:'스텝백',             dur:22},
+};
+const FINISHES = {windmill:'윈드밀 덩크!!', tomahawk:'토마호크 덩크!!', spin360:'360 레이업', oop:'셀프 앨리웁 덩크!!!', three:'노룩 스텝백 3점'};
+function kidAttack(){
+  const y = S.yacha; if(!y) return;
+  const keys = Object.keys(MOVES).sort(() => Math.random() - .5);
+  y.moves = keys.slice(0, 3 + (Math.random() < .5 ? 1 : 0)); y.mi = 0; y.mt = 0; y.attack = 'combo';
+  y.finish = pick(Object.keys(FINISHES)); y.combo = 0; y.slam = false;
+}
+function moveText(text, big){
+  const y = S.yacha;
+  y.mtxt = {text, life: big ? 75 : 50, max: big ? 75 : 50, big};
+  burst(y.x, y.y - REACH, ['#ffd43b','#ff922b','#fff','#74c0fc'], big ? 26 : 14, big ? 6 : 4);
+  sfx.swag();
+}
+function scoreKid(n){
+  const y = S.yacha;
+  y.sk += n;
+  floatText(`중2 +${n}`, HOOP.x - 50, HOOP.y - 30, '#74c0fc');
+  yTalk(pick(KID_SCORE));
+  later(45, () => say(pick(LOSER_LINES), 'miss'));
+  if(Math.random() < .7) later(25, () => { heckle(pick([null, null, 'kids', 'ajae'])); sfx.laugh(); });
+}
+function slamDunk(){
+  const y = S.yacha;
+  y.slam = true; y.hasBall = false; y.hangT = 34;
+  y.x = HOOP.x - 14; y.y = HOOP.y + REACH; y.vy = 0; y.vx = 0;
+  y.kball = {phase: 'drop', x: HOOP.x, y: HOOP.y + 8, vy: 5, t: 0};
+  S.rimShake = 1.8; S.net = 1; S.shake = 26; S.flash = .6; S.hype = 1;
+  sfx.clank(); sfx.swish(); sfx.cheer();
+  burst(HOOP.x, HOOP.y, ['#fff','#ffd43b','#74c0fc'], 34, 8);
+  scoreKid(1);
+}
+function startFinish(){
+  const y = S.yacha;
+  moveText(FINISHES[y.finish], true);
+  if(y.finish === 'oop'){
+    y.hasBall = false;
+    y.kball = {phase: 'oop', sx: y.x + 10 * KS, sy: y.y - REACH, x: y.x, y: y.y - REACH, t: 0};
+    yTalk('혼자서 앨리웁 ㅋ', 70);
+  } else if(y.finish === 'three'){
+    y.face = -1; y.vy = -7; yTalk('안 보고 쏨 ㅋ', 70);
+  } else {
+    y.vy = -11.5; y.vx = (HOOP.x - 14 - y.x) / 21;
+  }
+}
 function updateYacha(){
   const y = S.yacha; if(!y) return;
   const p = S.p;
   y.t++; if(y.textLife > 0) y.textLife--;
+  if(y.mtxt && --y.mtxt.life <= 0) y.mtxt = null;
+  y.hop = 0;
   if(y.state === 'enter'){
-    const tx = clamp(p.x + 70, 120, HOOP.x - 30);
+    const tx = clamp(p.x + 75, 140, HOOP.x - 30);
     y.x -= 4; y.anim += .3; y.face = -1;
     if(y.x <= tx){ y.state = 'talk'; y.t = 0; }
   } else if(y.state === 'talk'){
     if(y.t === 1)   yTalk("형 중3이에요?");
     if(y.t === 55)  say("어 중3인데 왜 ㅋ", 'swag', 80);
-    if(y.t === 110) yTalk("야차 까요. 5점 내기");
-    if(y.t === 165) say("중2가 감히? 형이 봐준다 ㅋ", 'swag', 90);
-    if(y.t === 220){
+    if(y.t === 110) yTalk("형 키 몇이에요? ㅋ");
+    if(y.t === 165) say("...170 (반올림)", 'miss', 80);
+    if(y.t === 220) yTalk("저 182인데 ㅋ 야차 까요. 5점 내기");
+    if(y.t === 280) say("중2가 감히? 형이 봐준다 ㅋ", 'swag', 90);
+    if(y.t === 335){
       y.state = 'play'; y.t = 0;
-      S.msg = {text: '야차 시작!', sub: '168(중3) vs 중2(나이키 반팔) · 5점 선승', life: 110, max: 110, color: '#ffd43b'};
-      sfx.buzzer(); heckle('kids', '중3 vs 중2 ㄷㄷㄷ');
+      S.msg = {text: '야차 시작!', sub: '168(중3·168cm) vs 중2(182cm·나이키) · 5점 선승', life: 110, max: 110, color: '#ffd43b'};
+      sfx.buzzer(); heckle('kids', '중3 vs 중2 ㄷㄷㄷ 키 차이 봐');
       if(!S.holding && !S.ball) S.holding = true;
     }
   } else if(y.state === 'play'){
-    if(y.attack === 'drive'){
-      const tx = HOOP.x - 80, d = tx - y.x;
-      y.face = 1; y.x += Math.sign(d) * Math.min(5.5, Math.abs(d)); y.anim += .35;
-      if(Math.abs(d) < 1){ y.attack = 'layup'; y.vy = -12; y.vx = 2.2; }
-    } else if(y.attack === 'layup'){
-      if(y.vy > -1 && !y.kball){ y.kball = {sx: y.x + 10, sy: y.y - 205, x: y.x + 10, y: y.y - 205, t: 0, phase: 'fly', vy: 0}; y.hasBall = false; }
-      if(y.y >= FLOOR && y.kball){ y.attack = 'back'; y.backT = 35; }
+    if(y.attack === 'combo'){
+      const mv = y.moves[y.mi], M = MOVES[mv], k = y.mt / M.dur;
+      if(y.mt === 0){ moveText(M.name); y.combo++; }
+      y.mt++; y.face = 1; y.armsUp = false; y.legsWide = false;
+      switch(mv){
+        case 'cross':
+          y.ballL = {x: Math.sin(k * Math.PI * 3) * 26, y: -22 - Math.abs(Math.cos(k * Math.PI * 3)) * 22};
+          y.x += Math.sin(k * Math.PI * 2) * 1.6;
+          if(y.mt === 16 && S.mode === 'play' && !stunned()){ p.face *= -1; floatText('시선 뺏김', p.x, p.y - 150, '#ffa8a8'); }
+          break;
+        case 'behind': { const a = k * Math.PI * 4; y.ballL = {x: Math.cos(a) * 26, y: -66 + Math.sin(a) * 8, back: Math.sin(a) < 0}; break; }
+        case 'legs': y.legsWide = true; y.ballL = {x: Math.sin(k * Math.PI * 4) * 16, y: -24 + Math.abs(Math.cos(k * Math.PI * 4)) * 10}; break;
+        case 'spin': y.spinA = k * Math.PI * 2; y.x += 2.6; y.ballL = {x: 22, y: -80}; break;
+        case 'euro': y.x += 3.4; y.hop = Math.abs(Math.sin(k * Math.PI * 2)) * 16; y.ballL = {x: 12, y: -100}; break;
+        case 'hesi':
+          if(k < .5){ y.ballL = {x: 22, y: -60};
+            if(y.mt === 10 && p.onGround && S.mode === 'play' && !stunned()){ p.vy = -8; p.onGround = false; later(8, () => say('어어 낚였다', 'miss', 60)); } }
+          else { y.x += 6; y.ballL = {x: 22, y: -20 - Math.abs(Math.sin(y.mt * .6)) * 30}; }
+          break;
+        case 'ankle':
+          y.ballL = {x: Math.sin(k * Math.PI * 6) * 26, y: -24};
+          if(y.mt === 26 && S.mode === 'play' && Math.abs(p.x - y.x) < 280 && p.pose !== 'float'){
+            p.pose = 'slip'; p.poseT = 75; p.vx = -p.face * 2; S.charging = false; S.shake = 14; sfx.bonk();
+            S.msg = {text: '앵클 브레이커!!', sub: '168 발목 실종', life: 90, max: 90, color: '#74c0fc'};
+            later(20, () => say('발목이...!!', 'miss', 70));
+            later(32, () => { heckle(); sfx.laugh(); });
+            yTalk('형 일어나요 ㅋㅋ', 80);
+          }
+          break;
+        case 'keepaway': {
+          const tx = clamp(p.x + 34, 60, HOOP.x - 40);
+          y.x += (tx - y.x) * .15; y.armsUp = true; y.ballL = {x: -6, y: -REACH / KS - 34};
+          if((y.mt === 14 || y.mt === 38) && p.onGround && S.mode === 'play' && !stunned()){ p.vy = -9; p.onGround = false; }
+          if(y.mt === 20) say('치사하게!!', 'miss', 70);
+          if(y.mt === 30) yTalk('형 손 안 닿죠? ㅋ', 80);
+          break;
+        }
+        case 'stepback': y.x -= 3.6; y.ballL = {x: 18, y: -60}; break;
+      }
+      y.x = clamp(y.x, 60, HOOP.x - 30);
+      if(y.mt >= M.dur){
+        y.mi++; y.mt = 0; y.spinA = 0;
+        if(y.mi >= y.moves.length){ y.attack = 'drive'; y.ballL = null; y.legsWide = false; y.armsUp = false; }
+      }
+    } else if(y.attack === 'drive'){
+      const spot = y.finish === 'three' ? HOOP.x - 330 : HOOP.x - 110, d = spot - y.x;
+      y.face = Math.sign(d) || 1; y.x += Math.sign(d) * Math.min(6, Math.abs(d)); y.anim += .4;
+      if(Math.abs(d) < 1){ y.attack = 'finish'; y.ft = 0; y.face = 1; startFinish(); }
+    } else if(y.attack === 'finish'){
+      y.ft++;
+      const airborne = y.y < FLOOR - 1;
+      if(y.finish === 'spin360') y.spinA = airborne ? y.ft * .3 : 0;
+      if(y.hasBall && airborne && y.vy >= 0 && !y.slam){
+        if(y.finish === 'spin360'){ y.hasBall = false; y.kball = {phase: 'fly', sx: y.x + 10 * KS, sy: y.y - REACH, x: 0, y: 0, t: 0, pts: 1}; }
+        else if(y.finish === 'three'){ y.hasBall = false; y.kball = {phase: 'three', sx: y.x, sy: y.y - REACH, x: 0, y: 0, t: 0, pts: 2}; }
+        else slamDunk();
+      }
+      if(y.ft > 12 && !airborne && !y.hasBall && !(y.hangT > 0) && !(y.kball && (y.kball.phase === 'oop' || y.kball.phase === 'oopback'))){
+        y.attack = 'back'; y.backT = 40; y.spinA = 0; y.slam = false;
+      }
     } else if(y.attack === 'back'){
+      y.face = -1;
       if(--y.backT <= 0) y.attack = null;
     } else {
       // 수비: 168과 골대 사이를 막음. 공이 굴러다니면 리바운드 쫓아감
       const loose = S.ball && S.ball.mode === 'loose' && !S.ball.noKid;
-      const tx = loose ? S.ball.x : clamp(p.x + 55, 90, HOOP.x - 30);
+      const tx = loose ? S.ball.x : clamp(p.x + 62, 90, HOOP.x - 30);
       const dx = (tx - y.x) * (loose ? .09 : .12);
-      y.x += dx; y.anim += Math.abs(dx) * .1; y.face = loose ? Math.sign(tx - y.x) || -1 : -1;
-      if(S.charging && y.y >= FLOOR && Math.abs(y.x - p.x) < 110 && Math.random() < .06) y.vy = -9;
-      if(S.holding && S.mode === 'play' && Math.abs(y.x - p.x) < 42 && p.pose === 'idle' && !S.charging && Math.random() < .006) kidSteal('드리블하다 털림');
+      y.x += dx; y.anim += Math.abs(dx) * .1; y.face = loose ? (Math.sign(tx - y.x) || -1) : -1;
+      if(S.charging && y.y >= FLOOR && Math.abs(y.x - p.x) < 120 && Math.random() < .06) y.vy = -9;
+      if(S.holding && S.mode === 'play' && Math.abs(y.x - p.x) < 46 && p.pose === 'idle' && !S.charging && Math.random() < .007) kidSteal('드리블하다 털림');
     }
-    if(y.state === 'play' && (y.sk >= 5 || y.t > 1260) && !y.kball && !y.hasBall && y.attack !== 'layup') endYacha();
+    if((y.sk >= 5 || y.t > 1500) && !y.kball && !y.hasBall && !y.attack) endYacha();
   } else if(y.state === 'end'){
-    if(y.t > 120){ y.face = 1; y.x += 4.5; y.anim += .3; if(y.x > W + 50) S.yacha = null; }
+    if(y.t > 120){ y.face = 1; y.x += 4.5; y.anim += .3; if(y.x > W + 60) S.yacha = null; }
   }
-  // 물리
-  y.vy += .55; y.y += y.vy; y.x += y.vx;
+  // 물리 (림에 매달리기 포함)
+  if(y.hangT > 0){ y.hangT--; y.vy = 0; y.y = HOOP.y + REACH; y.x = HOOP.x - 14; }
+  else { y.vy += .55; y.y += y.vy; y.x += y.vx; }
   if(y.y >= FLOOR){ y.y = FLOOR; y.vy = 0; y.vx = 0; }
-  // 중2 레이업 공
+  // 중2 공
   const kb = y.kball;
   if(kb){
     kb.t++;
-    if(kb.phase === 'fly'){
+    if(kb.phase === 'fly' || kb.phase === 'three'){
+      const T = kb.phase === 'three' ? 46 : 16, arc = kb.phase === 'three' ? 170 : 30, k = Math.min(1, kb.t / T);
+      kb.x = kb.sx + (HOOP.x - kb.sx) * k; kb.y = kb.sy + (HOOP.y - 6 - kb.sy) * k - Math.sin(Math.PI * k) * arc;
+      if(k >= 1){ kb.phase = 'drop'; kb.t = 0; kb.vy = 2; S.net = 1; S.rimShake = .3; sfx.swish(); scoreKid(kb.pts || 1); if(kb.pts === 2) S.msg = {text: '노룩 3점 (2점)', sub: '중2: "안 봐도 들어가요"', life: 90, max: 90, color: '#74c0fc'}; }
+    } else if(kb.phase === 'oop'){
+      const k = Math.min(1, kb.t / 18);
+      kb.x = kb.sx + (HOOP.x + 24 - kb.sx) * k; kb.y = kb.sy + (HOOP.y - 60 - kb.sy) * k - Math.sin(Math.PI * k) * 40;
+      if(k >= 1){ kb.phase = 'oopback'; kb.t = 0; kb.sx = kb.x; kb.sy = kb.y; sfx.bonk(); S.rimShake = .5; y.vy = -11.5; y.vx = (HOOP.x - 14 - y.x) / 21; }
+    } else if(kb.phase === 'oopback'){
       const k = Math.min(1, kb.t / 16);
-      kb.x = kb.sx + (HOOP.x - kb.sx) * k; kb.y = kb.sy + (HOOP.y - 6 - kb.sy) * k - Math.sin(Math.PI * k) * 30;
-      if(k >= 1){
-        kb.phase = 'drop'; kb.t = 0; kb.vy = 2; S.net = 1; S.rimShake = .3; sfx.swish(); y.sk++;
-        floatText('중2 +1', HOOP.x - 40, HOOP.y - 30, '#74c0fc');
-        yTalk(pick(KID_SCORE));
-        later(45, () => say(pick(LOSER_LINES), 'miss'));
-        if(Math.random() < .6) later(25, () => { heckle(); sfx.laugh(); });
-      }
+      kb.x = kb.sx + (HOOP.x - 24 - kb.sx) * k; kb.y = kb.sy + (HOOP.y - 40 - kb.sy) * k;
+      if(k >= 1){ y.kball = null; y.hasBall = true; }
     } else {
       kb.vy += .45; kb.y += kb.vy;
       if(kb.y > FLOOR - 12){ kb.y = FLOOR - 12; kb.vy *= -.5; }
-      if(kb.t >= 30){
+      if(kb.t >= 32){
         y.kball = null;
         if(y.sk < 5 && S.mode === 'play'){ S.ball = makeBall(kb.x, kb.y); Object.assign(S.ball, {mode: 'loose', vx: -1, vy: -3, ret: 15, noKid: true}); }
         else if(!S.ball) S.holding = true;
@@ -739,7 +860,7 @@ function updateEvents(){
   // 비둘기 똥
   S.drops.forEach(d => {
     d.vy += .35; d.y += d.vy;
-    const hy = p.y - 185;
+    const hy = p.y - 150;
     if(!d.done && Math.abs(d.x - p.x) < 24 && d.y > hy && d.y < hy + 50){
       d.done = true; S.poop = true; sfx.splat(); S.shake = 6;
       burst(d.x, d.y, ['#fff','#e9ecef'], 10, 2);
@@ -758,8 +879,8 @@ function updateEvents(){
       if(k.x >= HOOP.x - 170){ k.state = 'jump'; k.vy = -13; k.vx = (HOOP.x - 12 - k.x) / 44; }
     } else if(k.state === 'jump'){
       k.x += k.vx; k.vy += .55; k.y += k.vy;
-      if(k.vy > 0 && k.y >= HOOP.y + 200){
-        k.state = 'hang'; k.t = 0; k.y = HOOP.y + 200;
+      if(k.vy > 0 && k.y >= HOOP.y + 200 * KS1){
+        k.state = 'hang'; k.t = 0; k.y = HOOP.y + 200 * KS1;
         S.rimShake = 1.4; S.net = 1; S.hype = 1; S.shake = 16;
         sfx.swish(); sfx.clank(); sfx.cheer();
         k.ball = {x: HOOP.x, y: HOOP.y + 10, vy: 2, life: 120};
@@ -875,7 +996,7 @@ function updateBall(){
     if(b.x > W - 12){ b.x = W - 12; b.vx = -Math.abs(b.vx) * .7; }
     const yk = S.yacha;
     if(yk && yk.state === 'play' && !yk.attack && !b.noKid && b.t > 8 && Math.abs(b.x - yk.x) < 36 && b.y > FLOOR - 130){
-      S.ball = null; yk.hasBall = true; yk.attack = 'drive'; yTalk('리바운드 감사요 ㅋ', 80); return;
+      S.ball = null; yk.hasBall = true; kidAttack(); yTalk('리바운드 감사요 ㅋ', 80); return;
     }
     if(b.t > 8 && S.mode === 'play' && Math.abs(b.x - p.x) < 40 && b.y > p.y - 110 && b.y < p.y + 5){ catchBall(); return; }
     if(--b.ret <= 0) startPass(b);
@@ -955,9 +1076,9 @@ function drawCourt(){
 }
 function drawKid(){
   const k = S.kid; if(!k) return;
-  g.save(); g.translate(k.x, k.y); g.lineCap = 'round';
+  g.save(); g.translate(k.x, k.y); g.scale(KS1, KS1); g.lineCap = 'round';
   const run = k.state === 'run' || k.state === 'leave', leg = run ? Math.sin(k.t * .5) * 16 : 0, up = k.state !== 'run' && k.state !== 'leave';
-  g.fillStyle = '#0005'; g.beginPath(); g.ellipse(0, FLOOR - k.y + 2, 28, 5, 0, 0, 7); g.fill();
+  g.fillStyle = '#0005'; g.beginPath(); g.ellipse(0, (FLOOR - k.y) / KS1 + 2, 28, 5, 0, 0, 7); g.fill();
   g.strokeStyle = '#d9a066'; g.lineWidth = 7;
   g.beginPath(); g.moveTo(-6, -78); g.lineTo(-6 + leg, -3); g.stroke(); g.beginPath(); g.moveTo(6, -78); g.lineTo(6 - leg, -3); g.stroke();
   g.fillStyle = '#212529'; g.fillRect(-16, -92, 32, 22);                // 교복 바지
@@ -970,9 +1091,9 @@ function drawKid(){
   g.fillStyle = '#343a40'; g.beginPath(); g.arc(0, -172, 18, Math.PI, 0); g.fill();   // 까까머리
   g.fillStyle = '#000'; g.fillRect(4, -170, 4, 3); g.fillRect(12, -170, 4, 3);
   g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(5, -158); g.lineTo(13, -158); g.stroke(); // 무표정
-  g.fillStyle = '#ffffffb0'; g.font = `bold 11px ${FONT}`; g.textAlign = 'center'; g.fillText('고1 · 185cm', 0, FLOOR - k.y + 22);
+  g.fillStyle = '#ffffffb0'; g.font = `bold 11px ${FONT}`; g.textAlign = 'center'; g.fillText('고1 · 185cm', 0, (FLOOR - k.y) / KS1 + 22);
   g.restore();
-  if(!k.ball && k.state !== 'hang' && k.state !== 'leave') drawBall(k.x + (up ? 0 : 26), k.y + (up ? -212 : -112), k.t * .3);
+  if(!k.ball && k.state !== 'hang' && k.state !== 'leave') drawBall(k.x + (up ? 0 : 26) * KS1, k.y + (up ? -212 : -112) * KS1, k.t * .3);
   if(k.ball) drawBall(k.ball.x, k.ball.y, k.t * .2);
 }
 function drawPigeon(){
@@ -1129,17 +1250,44 @@ function drawKiss(){
 }
 function drawYacha(){
   const y = S.yacha; if(!y) return;
-  const f = y.face, air = y.y < FLOOR - 1;
-  const moving = !air && (y.state === 'enter' || y.attack === 'drive' || (y.state === 'end' && y.t > 120) || Math.abs(Math.sin(y.anim)) > .2 && y.state === 'play' && !y.attack);
-  const leg = moving ? Math.sin(y.anim) * 12 : 0;
-  g.fillStyle = '#0006'; g.beginPath(); g.ellipse(y.x, FLOOR + 2, 26, 5, 0, 0, 7); g.fill();
-  g.save(); g.translate(y.x, y.y); g.lineCap = 'round'; g.lineJoin = 'round';
+  const air = y.y < FLOOR - 1 || y.hangT > 0;
   const defend = y.state === 'play' && !y.attack;
+  const moving = !air && (y.state === 'enter' || y.attack === 'drive' || (y.state === 'end' && y.t > 120) || (defend && Math.abs(Math.sin(y.anim)) > .2));
+  const leg = moving ? Math.sin(y.anim) * 12 : 0;
+  // 키 비교선 (대화 중)
+  if(y.state === 'talk' && y.t > 110){
+    const p = S.p, a = Math.min(1, (y.t - 110) / 20);
+    const h168 = p.y - 161 * PS, hk = y.y - 161 * KS, x0 = Math.min(p.x, y.x) - 50, x1 = Math.max(p.x, y.x) + 50;
+    g.save(); g.globalAlpha = a; g.setLineDash([6, 5]); g.lineWidth = 2;
+    g.strokeStyle = '#ff8787'; g.beginPath(); g.moveTo(x0, h168); g.lineTo(x1, h168); g.stroke();
+    g.strokeStyle = '#74c0fc'; g.beginPath(); g.moveTo(x0, hk); g.lineTo(x1, hk); g.stroke(); g.setLineDash([]);
+    g.font = `900 13px ${FONT}`; g.textAlign = 'right';
+    g.fillStyle = '#ff8787'; g.fillText('168cm', x0 - 4, h168 + 4);
+    g.fillStyle = '#74c0fc'; g.fillText('182cm', x0 - 4, hk + 4);
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x1 + 10, hk); g.lineTo(x1 + 10, h168); g.stroke();
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('14cm 차이', x1 + 16, (hk + h168) / 2 + 5);
+    g.restore();
+  }
+  g.fillStyle = '#0006'; g.beginPath(); g.ellipse(y.x, FLOOR + 2, 30, 6, 0, 0, 7); g.fill();
+  g.save(); g.translate(y.x, y.y - (y.hop || 0)); g.scale(KS, KS); g.lineCap = 'round'; g.lineJoin = 'round';
+  if(y.spinA){ const c = Math.cos(y.spinA); g.scale(Math.sign(c || 1) * Math.max(.12, Math.abs(c)), 1); }
+  const f = y.face;
   const crouch = defend && !air ? 6 : 0;
   g.translate(0, crouch);
+  // 공 위치 정하기
+  let ball = null;
+  if(y.hasBall){
+    if(y.attack === 'finish'){
+      if(y.finish === 'windmill'){ const a = y.ft * .45; ball = {x: Math.sin(a) * 46, y: -112 - Math.cos(a) * 46}; }
+      else if(y.finish === 'tomahawk') ball = {x: -10, y: -238};
+      else ball = {x: 4, y: -214};
+    } else if(y.attack === 'combo' && y.ballL) ball = y.ballL;
+    else { const by = -16 - Math.abs(Math.sin(y.anim * 1.4)) * 44; ball = {x: 24 * f, y: by}; }
+  }
+  if(ball && ball.back) drawBall(ball.x, ball.y, S.t * .3);
   // 다리
   g.strokeStyle = '#d9a066'; g.lineWidth = 6;
-  const sp = defend ? 10 : 0;
+  const sp = defend || y.legsWide ? 11 : 0;
   const L1 = air ? [-10, -26] : [-6 - sp + leg, -3 - crouch], L2 = air ? [10, -30] : [6 + sp - leg, -3 - crouch];
   g.beginPath(); g.moveTo(-6, -60); g.lineTo(L1[0], L1[1]); g.stroke();
   g.beginPath(); g.moveTo(6, -60); g.lineTo(L2[0], L2[1]); g.stroke();
@@ -1148,41 +1296,51 @@ function drawYacha(){
   const shoe = (x, yy) => { g.fillStyle = '#111'; roundRect(x - 9 + f * 3, yy - 3, 19, 8, 3); g.fill(); g.fillStyle = '#fff'; g.fillRect(x - 8 + f * 3, yy + 3, 17, 2);
     g.strokeStyle = '#fff'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x - 4 + f * 3, yy + 1); g.quadraticCurveTo(x + f * 3, yy + 3, x + 6 + f * 3, yy - 1); g.stroke(); };
   shoe(L1[0], L1[1]); shoe(L2[0], L2[1]);
-  // 검정 반바지
+  // 검정 반바지 + 흰 반팔 + 스우시
   g.fillStyle = '#212529'; roundRect(-14, -74, 28, 22, 4); g.fill();
-  // 흰 반팔티 + 스우시
   g.fillStyle = '#f8f9fa'; roundRect(-13, -122, 26, 52, 5); g.fill();
   g.fillRect(-20, -120, 9, 14); g.fillRect(11, -120, 9, 14);
   g.strokeStyle = '#111'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-7, -104); g.quadraticCurveTo(-5, -96, 8, -107); g.stroke();
   // 팔
   g.strokeStyle = '#d9a066'; g.lineWidth = 5;
   const arm = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.fillStyle = '#d9a066'; g.beginPath(); g.arc(x2, y2, 3.5, 0, 7); g.fill(); };
-  let ball = null;
-  if(air || y.attack === 'layup'){ arm(-12, -112, -6, -196); arm(12, -112, 8, -200); if(y.hasBall) ball = {x: 4, y: -208}; }
-  else if(y.hasBall){ const by = -16 - Math.abs(Math.sin(y.anim * 1.4)) * 44; arm(-12 * f, -112, -18 * f, -78); arm(12 * f, -112, 24 * f, Math.min(-62, by - 12)); ball = {x: 24 * f, y: by}; }
-  else if(defend){ const w = Math.sin(S.t * .25) * 6; arm(-12, -112, -34, -128 + w); arm(12, -112, 34, -128 - w); }   // 수비 자세: 팔 쫙
+  const reach = (b) => { const dx = b.x, dy = b.y + 112, d = Math.hypot(dx, dy) || 1, m = Math.min(d - 10, 48); return [dx / d * m, -112 + dy / d * m]; };
+  if(y.hangT > 0 || (air && !ball)){ arm(-12, -112, -6, -198); arm(12, -112, 8, -200); }
+  else if(ball && ball.y < -170){ arm(-12, -112, ball.x - 6, ball.y + 8); arm(12, -112, ball.x + 6, ball.y + 8); }
+  else if(ball){ const [hx, hy] = reach(ball); arm(-12 * f, -112, -18 * f, -78); arm(12 * f, -112, hx, hy); }
+  else if(defend){ const w = Math.sin(S.t * .25) * 6; arm(-12, -112, -36, -130 + w); arm(12, -112, 36, -130 - w); }
   else { arm(-12, -112, -18, -76); arm(12, -112, 18, -76); }
-  // 머리 (깔끔한 투블럭)
+  // 머리 (투블럭)
   const hy = -142;
   g.fillStyle = '#d9a066'; g.fillRect(-4, hy + 14, 8, 10);
   g.beginPath(); g.arc(0, hy, 19, 0, 7); g.fill();
-  g.fillStyle = '#495057'; g.beginPath(); g.arc(0, hy - 2, 19.5, Math.PI * 1.05, Math.PI * 1.95); g.fill();         // 옆머리 (짧게)
-  g.fillStyle = '#16161c'; g.beginPath(); g.ellipse(2 * f, hy - 12, 20, 10, 0, Math.PI, Math.PI * 2); g.fill();       // 윗머리
-  g.beginPath(); g.moveTo(-14 * f, hy - 10); g.quadraticCurveTo(6 * f, hy - 4, 18 * f, hy - 10); g.lineTo(16 * f, hy - 16); g.closePath(); g.fill(); // 앞머리
-  // 얼굴: 여유로운 썩소
+  g.fillStyle = '#495057'; g.beginPath(); g.arc(0, hy - 2, 19.5, Math.PI * 1.05, Math.PI * 1.95); g.fill();
+  g.fillStyle = '#16161c'; g.beginPath(); g.ellipse(2 * f, hy - 12, 20, 10, 0, Math.PI, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(-14 * f, hy - 10); g.quadraticCurveTo(6 * f, hy - 4, 18 * f, hy - 10); g.lineTo(16 * f, hy - 16); g.closePath(); g.fill();
   const ex = f * 5;
   g.fillStyle = '#000'; g.beginPath(); g.arc(ex - 5, hy - 1, 1.8, 0, 7); g.arc(ex + 6, hy - 1, 1.8, 0, 7); g.fill();
   g.fillRect(ex - 8, hy - 7, 6, 1.5); g.fillRect(ex + 3, hy - 6, 6, 1.5);
   g.strokeStyle = '#000'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(ex - 4, hy + 9); g.quadraticCurveTo(ex + 3, hy + 11, ex + 7 * f, hy + 6); g.stroke();
-  g.fillStyle = '#ffffffb0'; g.font = `bold 11px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#a5d8ff'; g.fillText('중2 · 나이키 반팔', 0, 37 - crouch);
-  if(ball) drawBall(ball.x, ball.y, S.t * .2);
+  if(ball && !ball.back) drawBall(ball.x, ball.y, S.t * .3);
   g.restore();
+  g.fillStyle = '#a5d8ff'; g.font = `bold 11px ${FONT}`; g.textAlign = 'center'; g.fillText('중2 · 182cm · 나이키 반팔', y.x, FLOOR + 37);
   if(y.kball) drawBall(y.kball.x, y.kball.y, S.t * .3);
-  // 중2 말풍선
+  // 기술 이름 팝업
+  if(y.mtxt){
+    const m = y.mtxt, age = m.max - m.life, sc = (m.big ? 1.25 : 1) * (age < 8 ? 1.5 - age * .0625 : 1);
+    g.save(); g.globalAlpha = Math.min(1, m.life / 12); g.translate(clamp(y.x, 140, W - 140), Math.max(130, y.y - REACH - 70)); g.rotate(-.06); g.scale(sc, sc);
+    g.textAlign = 'center'; g.lineJoin = 'round'; g.font = `900 26px ${FONT}`;
+    g.lineWidth = 7; g.strokeStyle = '#0b2545'; g.strokeText(m.text, 0, 0);
+    const gr = g.createLinearGradient(0, -22, 0, 4); gr.addColorStop(0, '#fff3bf'); gr.addColorStop(1, m.big ? '#ff922b' : '#4dabf7');
+    g.fillStyle = gr; g.fillText(m.text, 0, 0);
+    if(y.attack === 'combo' && y.combo > 1){ g.font = `900 14px ${FONT}`; g.lineWidth = 4; g.strokeText(`기술 x${y.combo}`, 0, 20); g.fillStyle = '#fff'; g.fillText(`기술 x${y.combo}`, 0, 20); }
+    g.restore();
+  }
+  // 말풍선
   if(y.textLife > 0 && y.text){
     g.globalAlpha = Math.min(1, y.textLife / 12);
     g.font = `bold 15px ${FONT}`; const w = g.measureText(y.text).width + 22;
-    const bx = clamp(y.x - w / 2 + 20, 10, W - w - 10), by = y.y - 228;
+    const bx = clamp(y.x - w / 2 + 20, 10, W - w - 10), by = Math.max(124, y.y - 290);
     g.fillStyle = '#e7f5ff'; roundRect(bx, by - 21, w, 29, 10); g.fill();
     const tx = clamp(y.x + 4, bx + 12, bx + w - 12); g.beginPath(); g.moveTo(tx - 6, by + 7); g.lineTo(tx + 6, by + 7); g.lineTo(tx, by + 17); g.closePath(); g.fill();
     g.fillStyle = '#1864ab'; g.textAlign = 'left'; g.fillText(y.text, bx + 11, by - 1);
@@ -1239,7 +1397,7 @@ function drawPlayer(){
   const sh = 1 - Math.min(.6, (FLOOR - p.y) / 200);
   g.fillStyle = '#0006'; g.beginPath(); g.ellipse(p.x, FLOOR + 2, 30 * sh, 6 * sh, 0, 0, 7); g.fill();
 
-  g.save(); g.translate(p.x, p.y);
+  g.save(); g.translate(p.x, p.y); g.scale(PS, PS);
   if(p.pose === 'dizzy') g.rotate(Math.sin(S.t * .3) * .14);
   if(p.pose === 'fadeaway') g.rotate(-f * .22);
   if(p.pose === 'slip'){ const k = Math.min(1, (75 - p.poseT) / 8, p.poseT / 15); g.rotate(-f * 1.45 * k); }
@@ -1380,13 +1538,14 @@ function drawPlayer(){
   else { g.moveTo(ex - 6, hy + 9); g.quadraticCurveTo(ex + 1, hy + 12, ex + 8 * f, hy + 4); } // 썩소
   g.stroke();
 
-  g.fillStyle = '#ffffff70'; g.font = `11px ${FONT}`; g.textAlign = 'center'; g.fillText(S.insole > 0 ? '「168」 중3 · 175cm (깔창)' : '「168」 중3 · 168cm · 55kg', 0, 22);
   if(S.holding && ball) drawBall(ball.x, ball.y, ballSpin);
   g.restore();
+  g.fillStyle = '#ffffff90'; g.font = `bold 11px ${FONT}`; g.textAlign = 'center';
+  g.fillText(S.insole > 0 ? '「168」 중3 · 175cm (깔창)' : '「168」 중3 · 168cm · 55kg', p.x, FLOOR + 22);
 
   // 슛 파워 게이지
   if(S.charging){
-    const gx = p.x - 45, gy = p.y - 268;
+    const gx = p.x - 45, gy = p.y - 232;
     g.fillStyle = '#000a'; roundRect(gx - 2, gy - 2, 94, 14, 5); g.fill();
     const col = S.charge > .96 ? '#ff6b6b' : S.charge < .25 ? '#868e96' : '#ffd43b';
     g.fillStyle = col; roundRect(gx, gy, 90 * S.charge, 10, 4); g.fill();
@@ -1402,7 +1561,7 @@ function drawBubbles(){
   S.bubbles.forEach((b, i) => {
     const idx = n - 1 - i; // 0 = 최신 (머리에 가장 가까움)
     const a = Math.min(1, b.life / 15, (b.max - b.life + 1) / 6);
-    const y = Math.max(128, p.y - 262 - idx * 36);
+    const y = Math.max(128, p.y - 232 - idx * 36);
     const w = g.measureText(b.text).width + 22;
     const x = clamp(p.x - w / 2 + 30, 10, W - w - 10);
     const [bg, fg] = BUBBLE_STYLE[b.kind] || BUBBLE_STYLE.normal;
