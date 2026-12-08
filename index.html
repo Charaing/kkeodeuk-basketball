@@ -65,8 +65,21 @@
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const W = 960, H = 540, FLOOR = 470;
 const HOOP = {x: 830, y: 180, r: 32};
-const DPR = Math.min(2, window.devicePixelRatio || 1);
-cv.width = W * DPR; cv.height = H * DPR;
+// 실제로 화면에 보이는 크기 × 기기 픽셀 밀도에 맞춰 캔버스 해상도를 잡음 (큰 모니터/고해상도 폰에서도 선명)
+let RS = 1;
+function fitCanvas(){
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const want = Math.min(Math.max(r.width, 320) * dpr, 3840) / W;
+  if(Math.abs(want - RS) < .01 && cv.width) return;
+  RS = Math.max(1, want);
+  cv.width = Math.round(W * RS); cv.height = Math.round(H * RS);
+}
+fitCanvas();
+addEventListener('resize', fitCanvas);
+addEventListener('orientationchange', () => setTimeout(fitCanvas, 200));
+document.addEventListener('fullscreenchange', () => setTimeout(fitCanvas, 100));
+if(window.ResizeObserver) new ResizeObserver(fitCanvas).observe(cv);
+if(window.matchMedia) try{ matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', fitCanvas); }catch(e){}
 const ROUND_SEC = 60;
 const PS = .78;   // 168 크기 (확실히 작게)
 const KS = 1.2;   // 야차 중2 크기 (182cm)
@@ -1677,7 +1690,7 @@ function drawResult(){
 }
 
 function render(){
-  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.setTransform(RS, 0, 0, RS, 0, 0); g.imageSmoothingQuality = 'high';
   g.save();
   if(S.shake) g.translate((Math.random() - .5) * S.shake, (Math.random() - .5) * S.shake);
   drawCourt();
