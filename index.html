@@ -36,11 +36,19 @@
   #rotate{display:none;position:fixed;inset:0;z-index:10;background:#111118;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:20px;font-weight:900;text-align:center}
   #rotate .ph{font-size:56px;animation:rot 1.6s ease-in-out infinite}
   @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-  @media (orientation:portrait){ body.mobile #rotate{display:flex} }
+  #stage{position:fixed;inset:0}
+  body.portrait #stage{inset:auto;left:0;top:0;width:100vh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
+  @supports (height:100dvh){ body.portrait #stage{width:100dvh} }
+  body.portrait canvas{width:min(100vh,calc(100vw * 16 / 9))}
+  @supports (height:100dvh){ body.portrait canvas{width:min(100dvh,calc(100vw * 16 / 9))} }
+  #rotate{pointer-events:none;background:#000c;transition:opacity .6s}
+  body.portrait.hint #rotate{display:flex}
+  body.portrait.narrow #btns{transform:scale(.82);transform-origin:bottom right} body.portrait.narrow #joy{transform:scale(.85);transform-origin:bottom left}
   @media (max-height:420px){ #btns{transform:scale(.82);transform-origin:bottom right} #joy{transform:scale(.85);transform-origin:bottom left} }
 </style>
 </head>
 <body>
+<div id="stage">
 <div id="wrap">
   <canvas id="c"></canvas>
   <div id="help">
@@ -59,7 +67,8 @@
   </div>
   <button id="mute">🔊</button>
 </div>
-<div id="rotate"><div class="ph">📱</div>폰을 가로로 돌려줘<div style="font-size:14px;opacity:.7">168은 세로로 봐도 168임</div></div>
+</div>
+<div id="rotate"><div class="ph">📱</div>폰을 옆으로 눕혀서 해줘<div style="font-size:14px;opacity:.7">화면 자동회전 꺼져 있어도 됨 · 168은 눕혀도 168임</div></div>
 <script>
 "use strict";
 const cv = document.getElementById('c'), g = cv.getContext('2d');
@@ -68,8 +77,8 @@ const HOOP = {x: 830, y: 180, r: 32};
 // 실제로 화면에 보이는 크기 × 기기 픽셀 밀도에 맞춰 캔버스 해상도를 잡음 (큰 모니터/고해상도 폰에서도 선명)
 let RS = 1;
 function fitCanvas(){
-  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  const want = Math.min(Math.max(r.width, 320) * dpr, 3840) / W;
+  const dpr = window.devicePixelRatio || 1;
+  const want = Math.min(Math.max(cv.clientWidth || cv.getBoundingClientRect().width, 320) * dpr, 3840) / W;
   if(Math.abs(want - RS) < .01 && cv.width) return;
   RS = Math.max(1, want);
   cv.width = Math.round(W * RS); cv.height = Math.round(H * RS);
@@ -88,6 +97,19 @@ const REACH = 200 * KS; // 중2 팔 뻗은 높이
 const FONT = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
 const MOBILE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || location.hash === '#mobile';
 document.body.classList.toggle('mobile', MOBILE);
+// 폰이 세로(자동회전 잠금 등)면 게임 화면을 직접 90도 돌려서 가로로 보여줌
+let PORTRAIT = false, hintShown = false;
+function applyOrient(){
+  PORTRAIT = MOBILE && innerHeight > innerWidth;
+  const b = document.body;
+  b.classList.toggle('portrait', PORTRAIT);
+  b.classList.toggle('narrow', PORTRAIT && innerWidth <= 420);
+  if(PORTRAIT && !hintShown){ hintShown = true; b.classList.add('hint'); setTimeout(() => b.classList.remove('hint'), 2200); }
+  fitCanvas();
+}
+applyOrient();
+addEventListener('resize', applyOrient);
+addEventListener('orientationchange', () => setTimeout(applyOrient, 200));
 
 // ================= 대사 =================
 const SWAG_LINES = ["ㅋ 봤냐?","나 원래 NBA 갈 뻔함","수비 붙어봐 ㅋ","이게 재능이다","키? 실력으로 커버함","168은 숫자일 뿐","오늘 컨디션 미쳤다","난 커리 스타일임","카메라 어딨냐","몸풀기 중임 ㅋ","내 머리 각 봤냐","이 구역 에이스 = 나","사인은 나중에 해줌","농구는 멘탈임 ㅋ","168 이름 외워둬라","168은 브랜드다","나 168인데 체감 190임","중3이면 거의 성인임","중3 클라스 보여줌"];
@@ -294,6 +316,7 @@ function setDir(x, y){
 }
 function joyMove(e){
   let dx = e.clientX - joyC.x, dy = e.clientY - joyC.y;
+  if(PORTRAIT){ const t = dx; dx = dy; dy = -t; }   // 화면이 90도 돌아가 있으면 방향도 돌림
   const d = Math.hypot(dx, dy), m = joyC.R * .62;
   if(d > m){ dx *= m / d; dy *= m / d; }
   knob.style.transform = `translate(${dx}px,${dy}px)`;
