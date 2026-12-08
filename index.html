@@ -2,10 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>꺼드럭 농구 - 별명 168</title>
 <style>
-  html,body{margin:0;height:100%;background:#111118;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#fff;overflow:hidden;touch-action:none;user-select:none}
+  html,body{margin:0;height:100%;background:#111118;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+  *{touch-action:none;-webkit-tap-highlight-color:transparent}
   #wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px}
   canvas{display:block;width:min(96vw,calc(80vh * 16 / 9));aspect-ratio:16/9;border-radius:14px;box-shadow:0 12px 50px #000a}
   #help{font-size:13px;opacity:.8;text-align:center;line-height:1.8}
@@ -319,6 +320,12 @@ joy.addEventListener('pointermove', e => { if(e.pointerId === joyId) joyMove(e);
   joyId = null; knob.style.transform = ''; setDir(0, 0);
 }));
 addEventListener('contextmenu', e => { if(MOBILE) e.preventDefault(); });
+// 확대 막기: 더블탭 확대, 두 손가락 핀치 확대 (아이폰 사파리는 user-scalable=no를 무시해서 직접 막음)
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => { const now = Date.now(); if(now - lastTouchEnd < 350) e.preventDefault(); lastTouchEnd = now; }, {passive: false});
+document.addEventListener('touchmove', e => { if(e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, {passive: false});
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), {passive: false}));
+document.addEventListener('dblclick', e => e.preventDefault(), {passive: false});
 cv.addEventListener('pointerdown', () => { initAudio(); if(S.mode === 'title') start(); else if(S.mode === 'result' && S.resultT > 45) start(); });
 
 // ================= 행동 =================
